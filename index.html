@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Druku 3D - Full Sync</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; display: flex; justify-content: center; padding: 20px; background-color: #f0f2f5; }
+        .card { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 8px 20px rgba(0,0,0,0.15); width: 100%; max-width: 450px; }
+        h2 { text-align: center; color: #222; margin-bottom: 20px; }
+        .input-group { margin-bottom: 15px; }
+        .time-box { background: #f8f9fa; padding: 15px; border-radius: 10px; border: 1px solid #ddd; margin-bottom: 20px; }
+        .row { display: flex; gap: 10px; margin-bottom: 10px; align-items: flex-end; }
+        .row div { flex: 1; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; color: #444; font-size: 13px; }
+        input { width: 100%; padding: 10px; border: 2px solid #eee; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        input:focus { border-color: #007bff; outline: none; background: #fff; }
+        .result { background: #10a37f; color: white; padding: 20px; border-radius: 10px; text-align: center; }
+        .total { font-size: 32px; font-weight: bold; }
+        .details { font-size: 13px; margin-top: 10px; opacity: 0.9; }
+        .btn-clear { width: 100%; background: #6c757d; border: none; padding: 10px; border-radius: 8px; cursor: pointer; margin-top: 15px; color: white; font-weight: bold; }
+        small { color: #888; font-size: 11px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Wycena Wydruku</h2>
+    
+    <div class="time-box">
+        <label>Czas wydruku (wpisz w dowolnym formacie):</label>
+        <div class="row">
+            <div>
+                <small>Format Bambu (np. 1.8)</small>
+                <input type="number" id="decHours" step="0.01" placeholder="h.h" oninput="syncFromDecimal()">
+            </div>
+        </div>
+        <div class="row">
+            <div>
+                <small>Godziny</small>
+                <input type="number" id="hPart" placeholder="h" oninput="syncFromHM()">
+            </div>
+            <div>
+                <small>Minuty</small>
+                <input type="number" id="mPart" placeholder="min" oninput="syncFromHM()">
+            </div>
+        </div>
+    </div>
+
+    <div class="input-group">
+        <label>Waga (gramy):</label>
+        <input type="number" id="weight" placeholder="np. 50" oninput="calculate()">
+    </div>
+
+    <div class="input-group">
+        <label>Cena filamentu za 1kg (zł):</label>
+        <input type="number" id="pricePerKg" value="60" oninput="calculate()">
+    </div>
+
+    <div class="input-group">
+        <label>Dodatkowa robocizna (zł):</label>
+        <input type="number" id="labor" value="0" oninput="calculate()">
+    </div>
+
+    <div class="result">
+        <div>Do zapłaty:</div>
+        <div class="total"><span id="totalPrice">0.00</span> zł</div>
+        <div class="details" id="breakdown">Wprowadź dane...</div>
+    </div>
+
+    <button class="btn-clear" onclick="clearAll()">WYCZYŚĆ WSZYSTKO</button>
+</div>
+
+<script>
+    const ratePerHour = 3;
+
+    // Synchronizacja, gdy wpisujesz 1.8
+    function syncFromDecimal() {
+        const dec = parseFloat(document.getElementById('decHours').value) || 0;
+        if (dec > 0) {
+            const h = Math.floor(dec);
+            const m = Math.round((dec - h) * 60);
+            document.getElementById('hPart').value = h;
+            document.getElementById('mPart').value = m;
+        } else {
+            document.getElementById('hPart').value = '';
+            document.getElementById('mPart').value = '';
+        }
+        calculate();
+    }
+
+    // Synchronizacja, gdy wpisujesz godziny i minuty oddzielnie
+    function syncFromHM() {
+        const h = parseInt(document.getElementById('hPart').value) || 0;
+        const m = parseInt(document.getElementById('mPart').value) || 0;
+        
+        if (h > 0 || m > 0) {
+            const dec = h + (m / 60);
+            document.getElementById('decHours').value = dec.toFixed(2);
+        } else {
+            document.getElementById('decHours').value = '';
+        }
+        calculate();
+    }
+
+    function calculate() {
+        const decHours = parseFloat(document.getElementById('decHours').value) || 0;
+        const weight = parseFloat(document.getElementById('weight').value) || 0;
+        const pricePerKg = parseFloat(document.getElementById('pricePerKg').value) || 0;
+        const labor = parseFloat(document.getElementById('labor').value) || 0;
+
+        const costTime = decHours * ratePerHour;
+        const costMaterial = (pricePerKg / 1000) * weight;
+        const total = costTime + costMaterial + labor;
+
+        document.getElementById('totalPrice').innerText = total.toFixed(2);
+        document.getElementById('breakdown').innerHTML = 
+            `Czas: ${costTime.toFixed(2)} zł | Materiał: ${costMaterial.toFixed(2)} zł | Inne: ${labor.toFixed(2)} zł`;
+    }
+
+    function clearAll() {
+        document.getElementById('decHours').value = '';
+        document.getElementById('hPart').value = '';
+        document.getElementById('mPart').value = '';
+        document.getElementById('weight').value = '';
+        document.getElementById('labor').value = '0';
+        calculate();
+    }
+</script>
+
+</body>
+</html>
